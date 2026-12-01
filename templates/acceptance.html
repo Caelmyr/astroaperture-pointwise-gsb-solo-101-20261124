@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#141b25">
+  <title>AstroAperture · 双针孔验收</title>
+  <link rel="stylesheet" href="/static/astro.css">
+  <script src="/static/acceptance.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <a class="brand" href="/" aria-label="AstroAperture 星野测光"><span class="mark" aria-hidden="true">✦</span><span>AstroAperture<small>双针孔星验收</small></span></a>
+    <div class="mast-tools"><a href="/">孔径测光台</a><a href="/prepare">照片准备</a><button id="startDemo" class="secondary">打开合成教具</button><button id="newSheet" class="primary">新建验收单</button></div>
+  </header>
+  <div class="app-shell">
+    <aside class="library">
+      <div class="library-top"><h2>验收单</h2><div id="sheetList" class="field-list"></div></div>
+    </aside>
+    <main>
+      <section id="empty" class="empty">
+        <div class="empty-icon" aria-hidden="true">◉</div>
+        <h1>双针孔星验收教具</h1>
+        <p>同一教具、同一曝光增益的开口照与挡片照进一张验收单。开口照读 A+B；A 口挡片照本星 A 全收、邻光 B 漏一次，B 口挡片照本星 B 全收、邻光 A 折返漏两次（同一单次漏光比例连乘）。只在随台卡两段（0–10%、40–60%，含边界）内找能共同解释全部原证的净星光。</p>
+        <button id="emptyDemo" class="secondary">用合成教具演练</button>
+      </section>
+      <div id="desk" hidden>
+        <div class="project-head">
+          <div><h1 id="sheetName"></h1><p id="sheetFacts"></p></div>
+          <div class="result-actions" id="sheetActions"></div>
+        </div>
+        <p id="status" role="status" aria-live="polite"></p>
+        <div class="work-grid">
+          <section class="visual-panel" aria-label="原证照片">
+            <div class="view-tools" id="photoTabs"></div>
+            <div class="starfield"><div class="image-plane"><img id="photoView" alt="验收原证拉伸预览"></div></div>
+            <section class="profile-panel" aria-label="本张读数">
+              <div class="section-head"><h2 id="photoTitle">原证读数</h2><span id="photoRole" class="muted"></span></div>
+              <dl id="photoReading" class="reading"></dl>
+              <p id="photoReason" class="muted"></p>
+            </section>
+          </section>
+          <section class="results-panel" aria-label="联立判定">
+            <section class="result-card">
+              <div class="section-head"><h2>联合判定</h2><span id="stateBadge" class="muted"></span></div>
+              <div class="mag-value" id="decisionHead">—</div>
+              <p id="decisionText" class="muted"></p>
+              <div id="candidateBox" hidden>
+                <table>
+                  <thead><tr><th>量</th><th>最佳值</th><th>候选区间</th></tr></thead>
+                  <tbody id="candidateRows"></tbody>
+                </table>
+                <p class="muted">漏光比例按随台卡两段扫描；候选区间是 3σ 残差包络内的全部可解释点。</p>
+              </div>
+            </section>
+            <section class="result-card">
+              <div class="section-head"><h2>各张原证复核</h2><span class="muted">同一孔径 · 先扣天空</span></div>
+              <table>
+                <thead><tr><th>角色</th><th>净光</th><th>模型预测</th><th>残差/σ</th></tr></thead>
+                <tbody id="evidenceRows"></tbody>
+              </table>
+              <p id="missingNote" class="muted"></p>
+            </section>
+            <section class="result-card" id="verdictCard" hidden>
+              <div class="section-head"><h2>开封分照核验</h2><span id="verdictBadge" class="muted"></span></div>
+              <table>
+                <thead><tr><th>针孔</th><th>回片净光</th><th>原候选值</th><th>对上同一候选</th></tr></thead>
+                <tbody id="verdictRows"></tbody>
+              </table>
+              <p id="verdictText" class="muted"></p>
+            </section>
+            <section class="result-card sky-card">
+              <div class="section-head"><h2>验收单操作</h2></div>
+              <div class="result-actions" id="uploadActions"></div>
+              <p class="muted">漏拍的口留缺，不补假片；已入单原片不可顶替。只封不拆的那张不会被分照替换，原幅观测保留。</p>
+            </section>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="sheetDialog">
+    <form id="sheetForm">
+      <div class="section-head"><h2>新建验收单 · 先放开口照</h2><button type="button" class="tool close-dialog" aria-label="关闭">×</button></div>
+      <label class="input-label">验收单名称<input name="name" placeholder="教具编号 / 班次" maxlength="84"></label>
+      <label class="input-label">同套曝光增益（随片工卡）<input name="gain" placeholder="如 ISO400 · 120s" maxlength="60" required></label>
+      <label class="input-label">开口照（读 A+B，线性 16 位灰度）<input name="image" type="file" accept=".png,.tif,.tiff" required></label>
+      <div class="field-row">
+        <label class="input-label">孔径中心 X<input name="x" type="number" step="0.01" min="0" required></label>
+        <label class="input-label">孔径中心 Y<input name="y" type="number" step="0.01" min="0" required></label>
+      </div>
+      <div class="field-row">
+        <label class="input-label">孔径半径<input name="radius" type="number" step="0.1" min="2" value="22"></label>
+        <label class="input-label">天空环内半径<input name="inner" type="number" step="0.1" min="3" value="34"></label>
+        <label class="input-label">天空环外半径<input name="outer" type="number" step="0.1" min="5" value="58"></label>
+      </div>
+      <p id="sheetMessage" class="muted" role="status"></p>
+      <div class="dialog-actions"><button class="primary" type="submit">建单并测光</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="photoDialog">
+    <form id="photoForm">
+      <div class="section-head"><h2 id="photoDialogTitle">加入原证</h2><button type="button" class="tool close-dialog" aria-label="关闭">×</button></div>
+      <label class="input-label">随片工卡角色
+        <select name="role">
+          <option value="mask_a">A 口挡片照（本星 A 全收，B 漏一次）</option>
+          <option value="mask_b">B 口挡片照（本星 B 全收，A 折返漏两次）</option>
+          <option value="separated_a">开封分照 · A（两针孔已完全分开）</option>
+          <option value="separated_b">开封分照 · B（两针孔已完全分开）</option>
+        </select>
+      </label>
+      <label class="input-label">同套曝光增益（须与验收单一致）<input name="gain" maxlength="60" required></label>
+      <label class="input-label">原片（线性 16 位灰度，画幅与开口照一致）<input name="image" type="file" accept=".png,.tif,.tiff" required></label>
+      <div class="field-row" id="centerRow" hidden>
+        <label class="input-label">分照孔径中心 X<input name="x" type="number" step="0.01" min="0"></label>
+        <label class="input-label">分照孔径中心 Y<input name="y" type="number" step="0.01" min="0"></label>
+      </div>
+      <p class="muted">分照沿用同一孔径半径与天空环宽度，只按工卡移动中心，各自扣天空。</p>
+      <p id="photoMessage" class="muted" role="status"></p>
+      <div class="dialog-actions"><button class="primary" type="submit">入单并重新联立</button></div>
+    </form>
+  </dialog>
+  <div id="globalStatus" class="toast" role="status" hidden></div>
+</body>
+</html>
