@@ -10,7 +10,8 @@ from flask import Blueprint, jsonify, render_template, request, send_file
 from image_lab import create_app as preparation_app
 from image_lab.validation import Invalid, object_value
 
-from . import comparison, demo, photometry, raster, reporting
+from . import comparison, demo, focus_web, photometry, raster, reporting
+from .focus_store import FocusStore
 from .workspace import Workspace, find, target
 
 
@@ -26,11 +27,18 @@ def binary(data, media, filename=None):
 def create_app(root):
     app = preparation_app(root / 'prepare')
     workspace = Workspace(root)
+    focus_store = FocusStore(root)
     api = Blueprint('astro', __name__, url_prefix='/astro')
 
     @app.get('/')
     def home():
         return render_template('astro.html')
+
+    @app.get('/focus')
+    def focus_desk():
+        return render_template('focus.html')
+
+    app.register_blueprint(focus_web.make_blueprint(focus_store))
 
     @api.get('/health')
     def health():

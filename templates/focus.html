@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#141b25">
+  <title>五针孔焦调台 · AstroAperture</title>
+  <link rel="stylesheet" href="/static/astro.css">
+  <link rel="stylesheet" href="/static/focus.css">
+  <script src="/static/focus.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <a class="brand" href="/"><span class="mark" aria-hidden="true">✦</span><span>AstroAperture<small>星野测光 · 五针孔焦调台</small></span></a>
+    <div class="mast-tools">
+      <a href="/">单张测光台</a>
+      <a href="/prepare">照片准备</a>
+      <button id="demoBtn" class="secondary" type="button">载入五针孔练习卡</button>
+      <button id="newBtn" class="primary" type="button">＋ 新建焦调单</button>
+    </div>
+  </header>
+
+  <div class="focus-shell">
+    <aside class="library">
+      <div class="library-top">
+        <h2>焦调观测单</h2>
+        <div id="orderList" class="field-list"></div>
+      </div>
+      <section class="card-brief">
+        <h2>工卡规格</h2>
+        <p>教学卡 <b>80×80</b> px，坐标从 0 起算；孔径 r=2，天空环 4/6。</p>
+        <table class="brief-table">
+          <thead><tr><th>针孔</th><th>(x,y)</th><th>归一 (x,y)</th></tr></thead>
+          <tbody>
+            <tr><td>中心 · 细节</td><td>(40,40)</td><td>(0,0)</td></tr>
+            <tr><td>左上 · 四角</td><td>(16,16)</td><td>(−1,−1)</td></tr>
+            <tr><td>右上 · 四角</td><td>(64,16)</td><td>(1,−1)</td></tr>
+            <tr><td>左下 · 四角</td><td>(16,64)</td><td>(−1,1)</td></tr>
+            <tr><td>右下 · 四角</td><td>(64,64)</td><td>(1,1)</td></tr>
+          </tbody>
+        </table>
+        <p class="muted">标定律 W = 0.10 + 0.02·(轴位−f)²，容差 ±0.001；清楚限 |轴位−f| ≤ 0.5 刻；f∈[−1,5]，z∈[0,4]，u、v∈[−1,1]。</p>
+      </section>
+    </aside>
+
+    <main>
+      <section id="emptyView" class="empty">
+        <div class="empty-icon" aria-hidden="true">✦</div>
+        <h1>五针孔教具调焦校验</h1>
+        <p>导入同一次标定的两张 16 位原片（实际轴位 0 与 4 刻），本台按工卡四点法读取焦宽 W，收住每颗针孔的最佳轴位 f，锁定一张平探测面 z+u·x+v·y，并保存本次观测。装好后再导入另拍回片，即可对全部相容实装做联合验片。</p>
+        <div class="empty-actions">
+          <button id="emptyNew" class="primary" type="button">导入两张标定原片</button>
+          <button id="emptyDemo" class="secondary" type="button">用合成练习卡走一遍</button>
+        </div>
+      </section>
+
+      <section id="newView" class="focus-panel" hidden>
+        <div class="panel-head">
+          <div><h1>标定导入 · 两张原片</h1><p>两张照的五个星点中心都按工卡固定位置读取；定量只用 16 位原值。</p></div>
+          <button class="tool" id="cancelNew" type="button">返回列表</button>
+        </div>
+        <form id="importForm">
+          <label class="input-label form-name">观测名称<input name="name" maxlength="84" placeholder="例如：五针孔教具 · 2026-12-02 标定"></label>
+          <div class="import-grid">
+            <div class="import-slot">
+              <h3>标定照 A <span class="muted">探测面平放 · 实际轴位</span>
+                <input name="axis_a" class="axis-input" type="number" step="0.1" min="-100" max="100" value="0"> 刻</h3>
+              <label class="file-pick"><input type="file" name="frame_a" accept=".png,.tif,.tiff,image/png,image/tiff" required></label>
+              <div class="card-stage" id="stageA"><span class="stage-hint">选择 16 位原片后在此显示工卡叠加</span></div>
+            </div>
+            <div class="import-slot">
+              <h3>标定照 B <span class="muted">探测面平放 · 实际轴位</span>
+                <input name="axis_b" class="axis-input" type="number" step="0.1" min="-100" max="100" value="4"> 刻</h3>
+              <label class="file-pick"><input type="file" name="frame_b" accept=".png,.tif,.tiff,image/png,image/tiff" required></label>
+              <div class="card-stage" id="stageB"><span class="stage-hint">选择 16 位原片后在此显示工卡叠加</span></div>
+            </div>
+          </div>
+          <p id="importMessage" class="form-msg" role="status" aria-live="polite"></p>
+          <div class="form-actions">
+            <button class="primary" type="submit" id="analyzeBtn">计算焦宽 W 与最佳轴位</button>
+          </div>
+        </form>
+        <div id="draftAnalysis"></div>
+      </section>
+
+      <section id="orderView" class="focus-panel" hidden></section>
+    </main>
+  </div>
+
+  <dialog id="diagDialog"><div class="diag-head"><h2 id="diagTitle">孔径诊断</h2><button type="button" class="tool close-dialog" aria-label="关闭">×</button></div>
+    <div class="diag-tabs"><button id="growthTab" class="tab current" type="button">净光增长曲线</button><button id="profileTab" class="tab" type="button">像素横竖切线</button></div>
+    <p id="diagHint" class="muted"></p>
+    <svg id="diagChart" viewBox="0 0 580 130" role="img" aria-label="孔径诊断曲线" hidden></svg>
+  </dialog>
+  <div id="globalStatus" class="toast" role="status" hidden></div>
+</body>
+</html>
